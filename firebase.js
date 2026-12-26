@@ -185,3 +185,36 @@ const client = {
   }
 };
 window.supabase = { createClient: () => client };
+// ---------- Google login ----------
+async function googleLogin() {
+  try {
+    const { user } = await A.signInWithPopup(auth, new A.GoogleAuthProvider());
+    const ref = F.doc(fs, "profiles", user.uid);
+    const snap = await F.getDoc(ref);
+    if (!snap.exists()) {   // first time, so this is "sign up"
+      await F.setDoc(ref, {
+        id: user.uid,
+        name: user.displayName || "Student",
+        username: user.email.split("@")[0].toLowerCase(),
+        role: "student",
+        status: "active"
+      });
+    }
+    location.reload();
+  } catch (err) {
+    alert(err.message);
+  }
+}
+
+new MutationObserver(() => {
+  const submit = document.querySelector('[data-action="authSubmit"]');
+  if (!submit || document.getElementById("googleBtn")) return;
+  const btn = document.createElement("button");
+  btn.id = "googleBtn";
+  btn.type = "button";
+  btn.className = "btn ghost wide";
+  btn.style.marginTop = "10px";
+  btn.textContent = "Continue with Google";
+  btn.onclick = googleLogin;
+  submit.after(btn);
+}).observe(document.documentElement, { childList: true, subtree: true });
