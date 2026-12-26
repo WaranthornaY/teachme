@@ -9,6 +9,10 @@ const firebaseConfig = {
   authDomain: "PASTE",
   projectId: "PASTE",
   appId: "PASTE"
+  apiKey: "AIzaSyAHyF-3crtn_qpUPFqT41uqwZHbsmSeRHU",
+  authDomain: "teachme-c65b1.firebaseapp.com",
+  projectId: "teachme-c65b1",
+  appId: "1:74931811321:web:443031cebd4d626f31c328",
 };
 
 const fb = initializeApp(firebaseConfig);
