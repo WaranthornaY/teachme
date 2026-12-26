@@ -1,24 +1,19 @@
-// firebase.js - lets your unchanged script.js run on Firebase
 import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
 import * as A from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
 import * as F from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
 
-// >>> THE ONLY THING YOU CHANGE: paste your config from the Firebase console <<<
+// >>> PASTE YOUR OWN CONFIG HERE <<<
 const firebaseConfig = {
-  apiKey: "AIzaSyAHyF-3crtn_qpUPFqT41uqwZHbsmSeRHU",
-  authDomain: "teachme-c65b1.firebaseapp.com",
-  projectId: "teachme-c65b1",
-  storageBucket: "teachme-c65b1.firebasestorage.app",
-  messagingSenderId: "74931811321",
-  appId: "1:74931811321:web:443031cebd4d626f31c328",
-  measurementId: "G-2Y4WN26EGC"
+  apiKey: "PASTE",
+  authDomain: "PASTE",
+  projectId: "PASTE",
+  appId: "PASTE"
 };
 
 const fb = initializeApp(firebaseConfig);
 const auth = A.getAuth(fb);
 const fs = F.getFirestore(fb);
 
-// Turn thrown errors into { error }, the way your script expects
 async function safe(work) {
   try { return { error: null, ...(await work()) }; }
   catch (error) { return { data: null, error }; }
@@ -41,7 +36,6 @@ async function find(table, filters) {
     String(r[k]).toLowerCase().includes(v)));
 }
 
-// Fixed ids stop the same enrollment or certificate being made twice
 function newId(table, row) {
   if (row.id) return row.id;
   if (table === "enrollments" || table === "certificates") return row.student_id + "_" + row.course_id;
@@ -49,7 +43,6 @@ function newId(table, row) {
   return F.doc(F.collection(fs, table)).id;
 }
 
-// Deleting a parent also deletes its children
 async function remove(table, row) {
   const children = {
     courses: [["lessons","course_id"], ["quiz_questions","course_id"], ["enrollments","course_id"],
@@ -115,7 +108,7 @@ function from(table) {
   return q;
 }
 
-// ---------- YouTube instead of video uploads ----------
+// ---------- YouTube ----------
 const embed = url => {
   const m = String(url).match(/(?:youtu\.be\/|v=|shorts\/|embed\/)([\w-]{11})/);
   return m ? "https://www.youtube.com/embed/" + m[1] : "";
@@ -133,8 +126,40 @@ const storage = {
   })
 };
 
-// Change the file boxes into link boxes, and <video> into a YouTube player
+// ---------- Google login ----------
+async function googleLogin() {
+  try {
+    const { user } = await A.signInWithPopup(auth, new A.GoogleAuthProvider());
+    const ref = F.doc(fs, "profiles", user.uid);
+    const snap = await F.getDoc(ref);
+    if (!snap.exists()) {
+      await F.setDoc(ref, {
+        id: user.uid,
+        name: user.displayName || "Student",
+        username: user.email.split("@")[0].toLowerCase(),
+        role: "student",
+        status: "active"
+      });
+    }
+    location.reload();
+  } catch (err) {
+    alert(err.message);
+  }
+}
+
+// ---------- Page changes: Google button, link boxes, video player ----------
 new MutationObserver(() => {
+  const submit = document.querySelector('[data-action="authSubmit"]');
+  if (submit && !document.getElementById("googleBtn")) {
+    const btn = document.createElement("button");
+    btn.id = "googleBtn";
+    btn.type = "button";
+    btn.className = "btn ghost wide";
+    btn.style.marginTop = "10px";
+    btn.textContent = "Continue with Google";
+    btn.onclick = googleLogin;
+    submit.after(btn);
+  }
   document.querySelectorAll("#lFile[type=file], #editLFile[type=file]").forEach(input => {
     input.type = "url";
     input.placeholder = "https://youtu.be/...";
@@ -153,7 +178,7 @@ new MutationObserver(() => {
   });
 }).observe(document.documentElement, { childList: true, subtree: true });
 
-// ---------- Pretend to be the Supabase library ----------
+// ---------- Pretend to be Supabase ----------
 const wrap = u => u && { id: u.uid };
 const client = {
   from,
@@ -185,36 +210,3 @@ const client = {
   }
 };
 window.supabase = { createClient: () => client };
-// ---------- Google login ----------
-async function googleLogin() {
-  try {
-    const { user } = await A.signInWithPopup(auth, new A.GoogleAuthProvider());
-    const ref = F.doc(fs, "profiles", user.uid);
-    const snap = await F.getDoc(ref);
-    if (!snap.exists()) {   // first time, so this is "sign up"
-      await F.setDoc(ref, {
-        id: user.uid,
-        name: user.displayName || "Student",
-        username: user.email.split("@")[0].toLowerCase(),
-        role: "student",
-        status: "active"
-      });
-    }
-    location.reload();
-  } catch (err) {
-    alert(err.message);
-  }
-}
-
-new MutationObserver(() => {
-  const submit = document.querySelector('[data-action="authSubmit"]');
-  if (!submit || document.getElementById("googleBtn")) return;
-  const btn = document.createElement("button");
-  btn.id = "googleBtn";
-  btn.type = "button";
-  btn.className = "btn ghost wide";
-  btn.style.marginTop = "10px";
-  btn.textContent = "Continue with Google";
-  btn.onclick = googleLogin;
-  submit.after(btn);
-}).observe(document.documentElement, { childList: true, subtree: true });
