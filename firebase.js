@@ -5,14 +5,13 @@ import * as F from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore
 
 // >>> THE ONLY THING YOU CHANGE: paste your config from the Firebase console <<<
 const firebaseConfig = {
-  apiKey: "PASTE",
-  authDomain: "PASTE",
-  projectId: "PASTE",
-  appId: "PASTE"
   apiKey: "AIzaSyAHyF-3crtn_qpUPFqT41uqwZHbsmSeRHU",
   authDomain: "teachme-c65b1.firebaseapp.com",
   projectId: "teachme-c65b1",
+  storageBucket: "teachme-c65b1.firebasestorage.app",
+  messagingSenderId: "74931811321",
   appId: "1:74931811321:web:443031cebd4d626f31c328",
+  measurementId: "G-2Y4WN26EGC"
 };
 
 const fb = initializeApp(firebaseConfig);
